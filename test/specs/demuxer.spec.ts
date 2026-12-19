@@ -22,6 +22,24 @@ const getTestFiles = (filePath: string): TestFile[] => {
     }));
 };
 
+test('concurrent getMediaStream calls return the requested tracks', async ({ page }) => {
+  await page.goto(pageUrl);
+  await page.setInputFiles(inputFileSelector, path.join(__dirname, '..', 'samples', 'mp4_h264_aac.mp4'));
+
+  const types = await page.evaluate(async (selector) => {
+    const file = (document.querySelector(selector) as HTMLInputElement).files![0];
+    const { demuxer } = window;
+    await demuxer.load(file);
+    const [video, audio] = await Promise.all([
+      demuxer.getMediaStream('video'),
+      demuxer.getMediaStream('audio'),
+    ]);
+    return [video.codec_type_string, audio.codec_type_string];
+  }, inputFileSelector);
+
+  expect(types).toEqual(['video', 'audio']);
+});
+
 for (const {path: testFilePath, name} of getTestFiles(path.join('..', 'samples'))) {
   test(`should get correct media info for ${name}`, async ({ page }) => {
     await page.goto(pageUrl);
