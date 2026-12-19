@@ -36,8 +36,16 @@ void set_avc_codec_string(char *str, size_t str_size, AVCodecParameters *par)
         }
     }
 
-    if (par->profile != AV_PROFILE_UNKNOWN && par->level != AV_LEVEL_UNKNOWN)
-        av_strlcatf(str, str_size, ".%02x00%02x", par->profile, par->level);
+    if (par->profile >= 0 && par->level >= 0 && par->level <= 255)
+    {
+        // FFmpeg stores constraint_set1 and constraint_set3 above profile_idc.
+        unsigned constraints = 0;
+        if (par->profile & AV_PROFILE_H264_CONSTRAINED)
+            constraints |= 0x40;
+        if (par->profile & AV_PROFILE_H264_INTRA)
+            constraints |= 0x10;
+        av_strlcatf(str, str_size, ".%02x%02x%02x", par->profile & 0xff, constraints, par->level);
+    }
     else
         av_strlcatf(str, str_size, ".420028");
 }

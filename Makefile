@@ -69,3 +69,7 @@ web-demuxer-mini:
 
 web-demuxer-dev:
 	$(WEB_DEMUXER_ARGS) $(WEB_DEMUXER_DEV_ARGS) -o ./src/lib/web-demuxer.js
+
+test/native/avc.cjs: test/native/avc.c lib/web-demuxer/video_codec_string.c lib/web-demuxer/video_codec_string.h
+	emcc test/native/avc.c lib/web-demuxer/video_codec_string.c -Ilib/web-demuxer \
+		-Ilib/FFmpeg -Llib/FFmpeg/libavutil -lavutil -O1 -sASSERTIONS=1 -sSINGLE_FILE=1 -o $@

@@ -30,3 +30,4 @@ src/lib/*.wasm
 # test output
 playwright-report
 test-results
+/test/native/avc.cjs
