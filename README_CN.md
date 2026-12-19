@@ -101,6 +101,7 @@ const demuxer = new WebDemuxer({
 
 **参数：**
 - `options.wasmFilePath`（可选）：自定义 WASM 文件路径，默认会查找脚本目录下的`web-demuxer.wasm`。
+- `options.wasmVariant`（可选）：文件名为 `web-demuxer-mini.wasm` 时自动使用精简版加载器，支持带查询参数的 URL。若打包工具重命名了精简版文件，请同时传入 `wasmFilePath` 和 `wasmVariant: "mini"`。其他文件名默认使用 `"full"`。请使用同一版本的 JS 和 WASM。
 - `options.rangeRequestSize`（可选）：HTTP Range 最小读取窗口，单位为字节。例如 `1048576` 表示 1 MiB。每个打开的文件缓存一个窗口，默认值为 `0`（不预读）。
 
 ### 核心方法
@@ -313,7 +314,7 @@ npm run dev:docker:x86_64
 
 3. **构建自定义 WASM**：
 ```bash
-npm run build:wasm
+npm run build:wasm:all
 ```
 
 ## 开源协议

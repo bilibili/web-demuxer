@@ -61,6 +61,7 @@ export interface ReadAVPacketMessageData {
 
 export interface LoadWASMMessageData {
   wasmFilePath?: string;
+  wasmVariant?: "full" | "mini";
   /** Minimum HTTP Range read-ahead window in bytes. Defaults to no read-ahead. */
   rangeRequestSize?: number;
 }

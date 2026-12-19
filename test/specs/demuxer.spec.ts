@@ -24,6 +24,7 @@ const getTestFiles = (filePath: string): TestFile[] => {
 
 test('concurrent getMediaStream calls return the requested tracks', async ({ page }) => {
   await page.goto(pageUrl);
+  await page.waitForFunction(() => !!window.demuxer);
   await page.setInputFiles(inputFileSelector, path.join(__dirname, '..', 'samples', 'mp4_h264_aac.mp4'));
 
   const types = await page.evaluate(async (selector) => {

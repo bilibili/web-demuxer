@@ -101,6 +101,7 @@ Creates a new WebDemuxer instance.
 
 **Parameters:**
 - `options.wasmFilePath` (optional): Custom WASM file path. Defaults to looking for `web-demuxer.wasm` in the script directory.
+- `options.wasmVariant` (optional): The loader is selected automatically for `web-demuxer-mini.wasm` (including URLs with query strings). If your bundler renames the Mini file, pass `wasmVariant: "mini"` alongside `wasmFilePath`. Other filenames default to `"full"`. Use JS and WASM from the same release.
 - `options.rangeRequestSize` (optional): Minimum HTTP Range window in bytes, e.g. `1048576` for 1 MiB. One window is cached per open file. Defaults to `0` (no read-ahead).
 
 ### Core Methods
@@ -313,7 +314,7 @@ npm run dev:docker:x86_64
 
 3. **Build custom WASM**:
 ```bash
-npm run build:wasm
+npm run build:wasm:all
 ```
 
 ## License

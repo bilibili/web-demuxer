@@ -1,6 +1,8 @@
 import { WasmWorkerMessageType, GetAVPacketMessageData, GetAVPacketsMessageData, GetAVStreamMessageData, GetAVStreamsMessageData, GetMediaInfoMessageData, LoadWASMMessageData, ReadAVPacketMessageData, SetAVLogLevelMessageData, WebAVPacket, WebAVStream } from "./types";
 // @ts-ignore
-import createModule from './lib/web-demuxer.js'
+import createFullModule from './lib/web-demuxer.js'
+// @ts-ignore
+import createMiniModule from './lib/web-demuxer-mini.js'
 
 let Module: any; // TODO: rm any
 
@@ -42,7 +44,11 @@ self.addEventListener("message", async function (e) {
 });
 
 async function handleLoadWASM(data: LoadWASMMessageData) {
-  const { wasmFilePath } = data || {};
+  const { wasmFilePath, wasmVariant } = data;
+  // Emscripten assigns different minified import/export names to each build.
+  const filename = wasmFilePath?.split(/[?#]/, 1)[0].split('/').pop();
+  const mini = wasmVariant ? wasmVariant === 'mini' : filename === 'web-demuxer-mini.wasm';
+  const createModule = mini ? createMiniModule : createFullModule;
 
   Module = await createModule({
     rangeRequestSize: data.rangeRequestSize,

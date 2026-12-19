@@ -23,6 +23,8 @@ export interface WebDemuxerOptions {
    * custom wasm file path
    */
   wasmFilePath?: string;
+  /** Select the matching Emscripten loader when the WASM file has been renamed. */
+  wasmVariant?: "full" | "mini";
   /** Minimum HTTP Range read-ahead window in bytes. Defaults to no read-ahead. */
   rangeRequestSize?: number;
 }
@@ -61,6 +63,7 @@ export class WebDemuxer {
         if (type === WasmWorkerMessageType.WasmWorkerLoaded) {
           this.post(WasmWorkerMessageType.LoadWASM, {
             wasmFilePath: options?.wasmFilePath,
+            wasmVariant: options?.wasmVariant,
             rangeRequestSize,
           });
         }

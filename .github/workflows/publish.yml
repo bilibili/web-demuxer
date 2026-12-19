@@ -48,7 +48,7 @@ jobs:
           '
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test --reporter=line
+      - run: TEST_DIST=1 pnpm test --reporter=line
       - name: Pack and verify published files
         run: |
           npm pack --ignore-scripts
