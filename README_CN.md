@@ -101,6 +101,7 @@ const demuxer = new WebDemuxer({
 
 **参数：**
 - `options.wasmFilePath`（可选）：自定义 WASM 文件路径，默认会查找脚本目录下的`web-demuxer.wasm`。
+- `options.rangeRequestSize`（可选）：HTTP Range 最小读取窗口，单位为字节。例如 `1048576` 表示 1 MiB。每个打开的文件缓存一个窗口，默认值为 `0`（不预读）。
 
 ### 核心方法
 

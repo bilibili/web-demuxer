@@ -101,6 +101,7 @@ Creates a new WebDemuxer instance.
 
 **Parameters:**
 - `options.wasmFilePath` (optional): Custom WASM file path. Defaults to looking for `web-demuxer.wasm` in the script directory.
+- `options.rangeRequestSize` (optional): Minimum HTTP Range window in bytes, e.g. `1048576` for 1 MiB. One window is cached per open file. Defaults to `0` (no read-ahead).
 
 ### Core Methods
 

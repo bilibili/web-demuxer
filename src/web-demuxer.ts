@@ -23,6 +23,8 @@ export interface WebDemuxerOptions {
    * custom wasm file path
    */
   wasmFilePath?: string;
+  /** Minimum HTTP Range read-ahead window in bytes. Defaults to no read-ahead. */
+  rangeRequestSize?: number;
 }
 
 /**
@@ -45,6 +47,10 @@ export class WebDemuxer {
   public source?: File | string;
 
   constructor(options?: WebDemuxerOptions) {
+    const rangeRequestSize = options?.rangeRequestSize ?? 0;
+    if (!Number.isSafeInteger(rangeRequestSize) || rangeRequestSize < 0) {
+      throw new RangeError("rangeRequestSize must be a non-negative safe integer");
+    }
     this.wasmWorker = new WasmWorker({
       name: 'web-demuxer'
     });
@@ -55,6 +61,7 @@ export class WebDemuxer {
         if (type === WasmWorkerMessageType.WasmWorkerLoaded) {
           this.post(WasmWorkerMessageType.LoadWASM, {
             wasmFilePath: options?.wasmFilePath,
+            rangeRequestSize,
           });
         }
 

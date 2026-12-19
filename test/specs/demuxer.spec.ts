@@ -182,3 +182,28 @@ test('H.264 Annex B uses the SPS codec bytes and in-band configuration', async (
   }, inputFileSelector);
   expect(result).toEqual(['avc1.640033', true]);
 });
+
+test('a 1 MiB Range window serves repeated AVI probes within one open file', async ({ page }) => {
+  const sample = 'avi_h264_aac.avi';
+  const size = fs.statSync(path.join(__dirname, '..', 'samples', sample)).size;
+  const ranges: string[] = [];
+  page.on('request', request => {
+    if (request.url().endsWith(sample) && request.method() === 'GET') {
+      ranges.push(request.headers().range);
+    }
+  });
+  await page.goto(pageUrl);
+  await page.waitForFunction(() => !!window.demuxer);
+  const codec = await page.evaluate(async name => {
+    const WebDemuxer = window.demuxer.constructor as typeof import('../../src').WebDemuxer;
+    const demuxer = new WebDemuxer({ rangeRequestSize: 1024 * 1024 });
+    try {
+      await demuxer.load(location.origin + '/test/samples/' + name);
+      return (await demuxer.getMediaInfo()).streams[0].codec_string;
+    } finally {
+      demuxer.destroy();
+    }
+  }, sample);
+  expect(codec).toBe('avc1.4d400c');
+  expect(ranges).toEqual([`bytes=0-${size - 1}`]);
+});

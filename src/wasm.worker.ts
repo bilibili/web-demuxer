@@ -45,6 +45,7 @@ async function handleLoadWASM(data: LoadWASMMessageData) {
   const { wasmFilePath } = data || {};
 
   Module = await createModule({
+    rangeRequestSize: data.rangeRequestSize,
     locateFile:(path: string, prefix: string) => {
       if (path.endsWith('.wasm') && wasmFilePath) {
         return wasmFilePath;
