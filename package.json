@@ -1,6 +1,6 @@
 {
   "name": "web-demuxer",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Demux media files in the browser using WebAssembly, designed for WebCodecs",
   "type": "module",
   "files": [
@@ -54,7 +54,10 @@
     "git": {
       "requireBranch": "main",
       "tagName": "${version}",
-      "pushArgs": ["--atomic", "--follow-tags"]
+      "pushArgs": [
+        "--atomic",
+        "--follow-tags"
+      ]
     },
     "npm": {
       "publish": false
