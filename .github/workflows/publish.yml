@@ -1,0 +1,95 @@
+name: Build and publish npm package
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+concurrency:
+  group: npm-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 8.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Check release tag
+        if: github.event_name == 'push'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF" != "refs/tags/$version" || ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag must match the stable version in package.json"
+            exit 1
+          fi
+      - run: pnpm install --frozen-lockfile
+      - name: Compile full and mini WASM with separate FFmpeg configurations
+        run: |
+          docker run --rm -v "$PWD:/app" -w /app emscripten/emsdk:3.1.60 bash -ec '
+            make ffmpeg-lib
+            make web-demuxer
+            make -C lib/FFmpeg distclean
+            make ffmpeg-lib-mini
+            make web-demuxer-mini
+          '
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test --reporter=line
+      - name: Pack and verify published files
+        run: |
+          npm pack --ignore-scripts
+          for file in dist/web-demuxer.{js,umd.cjs,d.ts} dist/wasm-files/web-demuxer{,-mini}.wasm; do
+            test -s "$file"
+            tar -tzf web-demuxer-*.tgz "package/$file"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-package
+          path: web-demuxer-*.tgz
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm publish web-demuxer-*.tgz --access public --ignore-scripts
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release with generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
