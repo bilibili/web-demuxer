@@ -1,8 +1,10 @@
 import { WasmWorkerMessageType, GetAVPacketMessageData, GetAVPacketsMessageData, GetAVStreamMessageData, GetAVStreamsMessageData, GetMediaInfoMessageData, LoadWASMMessageData, ReadAVPacketMessageData, SetAVLogLevelMessageData, WebAVPacket, WebAVStream } from "./types";
-// @ts-ignore
-import createFullModule from './lib/web-demuxer.js'
-// @ts-ignore
-import createMiniModule from './lib/web-demuxer-mini.js'
+
+// A local build may have generated just one variant. Bundle only available loaders.
+type ModuleOptions = Partial<EmscriptenModule> & Pick<LoadWASMMessageData, "rangeRequestSize">;
+const loaders = import.meta.glob<(options: ModuleOptions) => Promise<EmscriptenModule>>(
+  './lib/web-demuxer{,-mini}.js', { eager: true, import: 'default' }
+);
 
 let Module: any; // TODO: rm any
 
@@ -48,7 +50,11 @@ async function handleLoadWASM(data: LoadWASMMessageData) {
   // Emscripten assigns different minified import/export names to each build.
   const filename = wasmFilePath?.split(/[?#]/, 1)[0].split('/').pop();
   const mini = wasmVariant ? wasmVariant === 'mini' : filename === 'web-demuxer-mini.wasm';
-  const createModule = mini ? createMiniModule : createFullModule;
+  const loader = mini ? './lib/web-demuxer-mini.js' : './lib/web-demuxer.js';
+  const createModule = loaders[loader];
+  if (!createModule) {
+    throw new Error(`Missing ${loader}. Run npm run build:wasm:all to generate both loaders.`);
+  }
 
   Module = await createModule({
     rangeRequestSize: data.rangeRequestSize,

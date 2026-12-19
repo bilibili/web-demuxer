@@ -42,10 +42,13 @@ jobs:
           docker run --rm -v "$PWD:/app" -w /app emscripten/emsdk:3.1.60 bash -ec '
             make ffmpeg-lib
             make web-demuxer
+            make test/native/avc.cjs
             make -C lib/FFmpeg distclean
             make ffmpeg-lib-mini
             make web-demuxer-mini
           '
+      - run: node test/native/avc.cjs
+      - run: node --test test/range.test.mjs
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: TEST_DIST=1 pnpm test --reporter=line
