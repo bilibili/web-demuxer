@@ -90,7 +90,7 @@ export class WebDemuxer {
         return;
       }
 
-      const msgId = this.msgId;
+      const msgId = this.msgId++;
       const msgListener = ({ data }: MessageEvent) => {
         if (data.type === type && data.msgId === msgId) {
           if (data.errMsg) {
