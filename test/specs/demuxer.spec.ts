@@ -157,3 +157,28 @@ for (const {path: testFilePath, name} of getTestFiles(path.join('..', 'samples',
     }
   });
 }
+
+test('H.264 Annex B uses the SPS codec bytes and in-band configuration', async ({ page }) => {
+  await page.goto(pageUrl);
+  await page.waitForFunction(() => !!window.demuxer);
+  await page.setInputFiles(inputFileSelector, path.join(__dirname, '..', 'fixtures', 'annex-b.avi'));
+  const result = await page.evaluate(async (selector) => {
+    const { demuxer } = window;
+    await demuxer.load(document.querySelector<HTMLInputElement>(selector)!.files![0]);
+    const config = await demuxer.getDecoderConfig('video');
+    if ((await VideoDecoder.isConfigSupported(config)).supported) {
+      let frames = 0;
+      const decoder = new VideoDecoder({
+        output(frame) { frames++; frame.close(); },
+        error(error) { throw error; },
+      });
+      decoder.configure(config);
+      decoder.decode(await demuxer.seek('video', 0));
+      await decoder.flush();
+      decoder.close();
+      if (!frames) throw new Error('Expected an Annex B frame');
+    }
+    return [config.codec, config.description === undefined];
+  }, inputFileSelector);
+  expect(result).toEqual(['avc1.640033', true]);
+});

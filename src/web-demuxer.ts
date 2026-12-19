@@ -366,7 +366,10 @@ export class WebDemuxer {
         codec: avStream.codec_string,
         codedWidth: avStream.width,
         codedHeight: avStream.height,
-        description: avStream.extradata?.length > 0 ? avStream.extradata : undefined,
+        // An AVC description selects length-prefixed packets. Annex B carries SPS/PPS in-band.
+        description: avStream.extradata?.length &&
+          (avStream.codec_name !== "h264" || avStream.extradata[0] === 1)
+          ? avStream.extradata : undefined,
         rotation: avStream.rotation,
         flip: avStream.flip,
       } as MediaTypeToConfig[T];

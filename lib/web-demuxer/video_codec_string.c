@@ -19,37 +19,27 @@ void set_avc_codec_string(char *str, size_t str_size, AVCodecParameters *par)
     uint8_t *data = par->extradata;
     int size = par->extradata_size;
 
-    // If no extradata is available (such as in AVI files)
-    if (!data || !size)
+    // avcC stores the three codec bytes after configurationVersion.
+    if (data && size >= 4 && data[0] == 1)
     {
-        if (par->profile != AV_PROFILE_UNKNOWN && par->level != AV_LEVEL_UNKNOWN)
-        {
-            av_strlcatf(str, str_size, ".%02x%02x%02x",
-                        par->profile, 0x00, par->level); 
-        }
-        else
-        {
-            // If no profile/level info available, use baseline profile (42) and level 1.0 (28) as fallback
-            av_strlcatf(str, str_size, ".%02x%02x%02x",
-                        0x42, 0x00, 0x28);
-        }
+        av_strlcatf(str, str_size, ".%02x%02x%02x", data[1], data[2], data[3]);
         return;
     }
 
-    GetBitContext gb;
-    init_get_bits8(&gb, data, size);
-
-    if (size >= 4)
+    // Annex B: find the SPS after a three- or four-byte start code.
+    for (int i = 0; data && i <= size - 7; ++i)
     {
-        skip_bits(&gb, 8);
-
-        uint8_t profile = get_bits(&gb, 8);
-        uint8_t profile_compat = get_bits(&gb, 8);
-        uint8_t level = get_bits(&gb, 8);
-
-        av_strlcatf(str, str_size, ".%02x%02x%02x",
-                    profile, profile_compat, level);
+        if (!data[i] && !data[i + 1] && data[i + 2] == 1 && (data[i + 3] & 31) == 7)
+        {
+            av_strlcatf(str, str_size, ".%02x%02x%02x", data[i + 4], data[i + 5], data[i + 6]);
+            return;
+        }
     }
+
+    if (par->profile != AV_PROFILE_UNKNOWN && par->level != AV_LEVEL_UNKNOWN)
+        av_strlcatf(str, str_size, ".%02x00%02x", par->profile, par->level);
+    else
+        av_strlcatf(str, str_size, ".420028");
 }
 
 /**
